@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="256x256" href="assets/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="assets/favicon.png?v=1">
+    <title>GitHub 项目管理工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
+    <link rel="stylesheet" href="assets/css/style.css?v=14.4">
+</head>
+<body>
+    <div class="bg-glow"></div>
+
+    <main class="container">
+        <div class="scroll-area">
+        <!-- 顶部标题栏 -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <div class="title-row">
+                        <h1>GitHub 项目管理工具</h1>
+                    </div>
+                    <p class="subtitle">Cloudflare Pages 无服务器 Git 仓库管理工作台</p>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div id="connectionStatus" class="status-pill idle">
+                    <span class="status-dot"></span>
+                    <span class="status-text">未配置</span>
+                </div>
+                <button type="button" class="settings-trigger" title="系统配置中心" aria-label="系统配置中心">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- 安全提示条 -->
+        <div class="security-tip">
+            <span class="security-text">🔒 PAT 仅加密转发，服务端零存储<span id="patHintText" class="pat-hint-text"></span></span>
+            <button type="button" id="clearPatBtn" class="mini-ghost-btn" title="清除本地已存 PAT">清除凭证</button>
+        </div>
+
+        <!-- 电脑端仪表盘状态卡 -->
+        <div class="dash-cards" aria-hidden="true">
+            <div class="dash-card blue"><span class="dash-label">当前仓库</span><strong id="dashRepo">未填写</strong><span class="dash-sub" id="dashBranch">main 分支</span></div>
+            <div class="dash-card green"><span class="dash-label">连接状态</span><strong id="dashStatus"><span class="dash-dot"></span><span id="dashStatusText">未配置</span></strong><span class="dash-sub" id="dashStatusSub">待连接（操作时实时测速）</span></div>
+            <div class="dash-card purple"><span class="dash-label">上传模式</span><strong id="dashMode">极速模式</strong><span class="dash-sub" id="dashModeSub">Tree API · 并发 50</span></div>
+        </div>
+
+        <!-- 设置面板 (Inline 模式) -->
+        <section id="panelInline" class="panel-inline" aria-label="系统配置中心">
+            <div class="panel-header">
+                <h2>⚙️ 系统配置中心</h2>
+                <button type="button" class="close-btn panel-close-btn" aria-label="关闭配置">×</button>
+            </div>
+            <div id="settingsContentInline"></div>
+        </section>
+
+        <!-- 设置面板 (Popover 模式) -->
+        <section id="panelPopover" class="panel-popover" aria-label="系统配置中心">
+            <div class="panel-header">
+                <h2>⚙️ 系统配置中心</h2>
+                <button type="button" class="close-btn panel-close-btn" aria-label="关闭配置">×</button>
+            </div>
+            <div id="settingsContentPopover"></div>
+        </section>
+
+        <!-- 仓库连接配置卡片 -->
+        <section class="config-card" aria-label="仓库连接设置">
+            <div class="form-grid-top">
+                <div class="field-block">
+                    <label class="field-label" for="pat">GitHub 访问令牌 (PAT)</label>
+                    <div class="electric-wrapper">
+                        <div class="electric-inner input-with-actions">
+                            <input type="password" id="pat" placeholder="GitHub PAT (ghp_... / github_pat_...)" autocomplete="off">
+                            <button type="button" id="togglePasswordBtn" class="input-icon-btn" title="显示/隐藏 PAT" aria-label="显示 PAT">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field-block">
+                    <label class="field-label" for="repo_url">目标仓库 (URL 或 owner/repo)</label>
+                    <div class="electric-wrapper">
+                        <div class="electric-inner input-with-actions">
+                            <input type="text" id="repo_url" placeholder="https://github.com/user/repo 或 user/repo" autocomplete="off">
+                            <button type="button" id="dropdownToggleBtn" class="input-icon-btn" title="展开历史仓库" aria-label="展开历史仓库">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="branch-dir-block">
+                <div class="branch-dir-header">
+                    <label class="field-label" id="branchDirLabel" for="branch">目标分支</label>
+                    <span class="branch-dir-hint" id="branchDirHint">右侧按钮可切换上传目录</span>
+                </div>
+                <div class="electric-wrapper">
+                    <div class="electric-inner branch-dir-inner">
+                        <div id="branch-container" class="switch-pane" style="display: flex;">
+                            <input type="text" id="branch" placeholder="目标分支 (默认: main)">
+                            <button type="button" id="fetch-branches-btn" class="inline-chip-btn blue">获取分支</button>
+                        </div>
+                        <div id="dir-container" class="switch-pane" style="display: none;">
+                            <input type="text" id="upload_dir" placeholder="上传目录 (留空为根目录)">
+                            <button type="button" id="fetch-dirs-btn" class="inline-chip-btn purple">扫描目录</button>
+                        </div>
+                        <button type="button" id="toggle-input-btn" class="inline-chip-btn toggle-dir-btn" title="切换到上传目录设置" aria-label="切换分支与上传目录">📁 目录</button>
+                    </div>
+                </div>
+                <div id="branchQuickList" class="quick-chips" style="display: none;"></div>
+                <div id="dirQuickList" class="quick-chips" style="display: none;"></div>
+            </div>
+        </section>
+
+        <!-- 主功能标签页 -->
+        <nav class="tabs" role="tablist">
+            <button type="button" class="tab-button active" data-tab="upload" role="tab">🚀 上传部署</button>
+            <button type="button" class="tab-button" data-tab="files" role="tab">📁 仓库文件</button>
+            <button type="button" class="tab-button" data-tab="delete" role="tab">🗑️ 删除与清理</button>
+        </nav>
+
+        <!-- Tab 1: 上传部署 -->
+        <section id="upload" class="tab-content active">
+            <div id="dropZone" class="drop-zone">
+                <input type="file" id="file_to_upload" multiple accept=".zip,*/*" aria-label="选择文件或 ZIP 上传" hidden>
+                <input type="file" id="folder_to_upload" webkitdirectory directory multiple aria-label="选择文件夹上传" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
+                <div class="drop-zone-head">
+                    <div class="drop-zone-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div class="drop-zone-copy">
+                        <div class="drop-zone-title">拖拽文件、文件夹或 ZIP 到此处</div>
+                        <div class="drop-zone-desc">支持多文件并发、文件夹层级与 ZIP 自动解压</div>
+                    </div>
+                </div>
+                <div class="drop-zone-actions">
+                    <button type="button" id="pickFilesBtn" class="pick-btn primary">选择文件 / ZIP</button>
+                    <button type="button" id="pickFolderBtn" class="pick-btn secondary">选择文件夹</button>
+                </div>
+            </div>
+
+            <div id="selectedFilesSummary" class="selected-files-card" style="display: none;">
+                <div class="selected-files-header">
+                    <span id="selectedFilesCount">已选 0 项</span>
+                    <button type="button" id="clearSelectedFilesBtn" class="mini-ghost-btn">清空列表</button>
+                </div>
+                <div id="selectedFilesList" class="selected-files-list"></div>
+            </div>
+
+            <div class="upload-meta-row" id="commitRow" style="display: none;">
+                <div class="electric-wrapper flex-1">
+                    <div class="electric-inner">
+                        <input type="text" id="commit_message_upload" placeholder="Commit 提交说明 (可选，留空自动生成)">
+                    </div>
+                </div>
+                <div id="uploadModeBadge" class="mode-badge tree" style="display: none;">极速模式 · Tree API</div>
+            </div>
+
+            <button type="button" class="action-button" id="uploadBtn">
+                <div class="progress-bg" id="uploadProgressBg"></div>
+                <span class="button-text" id="uploadBtnText">开始上传到 GitHub</span>
+            </button>
+        </section>
+
+        <!-- Tab 2: 仓库文件浏览 -->
+        <section id="files" class="tab-content">
+            <div class="files-toolbar">
+                <button type="button" class="tool-btn primary" id="refresh-files-btn">🔄 刷新列表</button>
+                <button type="button" class="tool-btn accent" id="new-file-btn">➕ 新建文件</button>
+                <button type="button" class="tool-btn purple" id="view-history-btn">📜 操作历史</button>
+            </div>
+            <div id="file-browser-path" class="breadcrumbs-bar">
+                <span class="crumb-btn active">根目录</span>
+            </div>
+            <div id="file-list" class="file-list-box">
+                <div class="file-list-state">点击「刷新列表」加载当前分支仓库目录</div>
+            </div>
+        </section>
+
+        <!-- Tab 3: 删除与危险操作 -->
+        <section id="delete" class="tab-content">
+            <div class="delete-card">
+                <label class="field-label" for="file_to_delete">删除单个文件</label>
+                <div class="electric-wrapper">
+                    <div class="electric-inner">
+                        <input type="text" id="file_to_delete" placeholder="输入完整文件路径 (如: folder/file.txt)">
+                    </div>
+                </div>
+                <div class="electric-wrapper">
+                    <div class="electric-inner">
+                        <input type="text" id="commit_message_delete" placeholder="删除提交说明 (可选)">
+                    </div>
+                </div>
+                <button type="button" class="action-button danger-button" id="deleteBtn">确认删除指定文件</button>
+            </div>
+
+            <div class="danger-zone-card">
+                <div class="danger-zone-title">🔥 危险操作区 · 一键清空当前分支</div>
+                <p class="danger-zone-desc">此操作将使用单个原子 Commit 把当前分支替换为仅包含 <code>.keep</code> 的空树，请谨慎操作。</p>
+                <button type="button" class="action-button danger-clear-button" id="clearBtn">一键清空当前分支 (慎用)</button>
+                <input type="text" id="restore_tree_sha" aria-label="历史 Tree SHA" placeholder="历史 Tree SHA（40位，清空后恢复用）" style="display:block;width:100%;height:38px;margin:8px 0;padding:0 11px;box-sizing:border-box;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:9px;color:var(--text-primary);font-size:0.84rem">
+                <button type="button" class="action-button" id="restoreBtn">从历史 Tree SHA 恢复当前分支</button>
+            </div>
+        </section>
+
+        <!-- 运行日志控制台 -->
+        <section class="log-card" aria-label="操作日志">
+            <div class="log-header">
+                <span>⌨️ 运行日志</span>
+                <button type="button" id="clearLogsBtn" class="mini-ghost-btn">清空日志</button>
+            </div>
+            <div id="log-output"></div>
+        </section>
+        </div>
+    </main>
+
+    <!-- 文件查看与编辑模态框 -->
+    <div id="fileModal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <input type="text" id="fileNameInput" placeholder="文件名" disabled>
+                    <span id="fileMetaBadge" class="file-meta-badge">FILE</span>
+                </div>
+                <div class="modal-header-tools">
+                    <button type="button" id="copyFileBtn" class="modal-tool-btn" title="复制文本内容">📋 复制</button>
+                    <button type="button" id="downloadFileBtn" class="modal-tool-btn" title="下载到本地">⬇️ 下载</button>
+                    <button type="button" id="closeModalTopBtn" class="close-btn" aria-label="关闭窗口">×</button>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <div id="filePreview" class="file-preview"></div>
+                <div id="editArea" class="edit-area" style="display: none;">
+                    <div id="searchToolbar" class="search-toolbar">
+                        <div class="search-row">
+                            <div class="search-input-group">
+                                <input type="text" id="findInput" placeholder="查找内容 (Enter 下一个)...">
+                                <span id="findStatus" class="match-counter">0 / 0</span>
+                            </div>
+                            <button type="button" id="findPrevBtn" class="search-btn" title="上一个 (Shift+Enter)">⬆️</button>
+                            <button type="button" id="findNextBtn" class="search-btn" title="下一个 (Enter)">⬇️ 下一个</button>
+                            <button type="button" id="wrapToggleBtn" class="search-btn wrap-btn-on" title="切换自动换行">↵ 换行:开</button>
+                        </div>
+                        <div class="search-row">
+                            <div class="search-input-group">
+                                <input type="text" id="replaceInput" placeholder="替换为...">
+                            </div>
+                            <button type="button" id="replaceCurrentBtn" class="search-btn">✏️ 替换</button>
+                            <button type="button" id="replaceAllBtn" class="search-btn primary">⚡ 全部替换</button>
+                        </div>
+                    </div>
+                    <div class="editor-container wrap-on">
+                        <div id="lineNumbers" class="line-numbers">1</div>
+                        <textarea id="fileEditor" spellcheck="false"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="editFileBtn" class="btn-edit">📝 编辑 / 重命名</button>
+                <button type="button" id="saveFileBtn" class="btn-save" style="display: none;">💾 保存提交</button>
+                <button type="button" id="cancelEditBtn" class="btn-cancel" style="display: none;">🚫 取消</button>
+                <button type="button" id="closeModalBottomBtn" class="btn-close">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置面板模板 -->
+    <template id="settingsTemplate">
+        <div class="setting-group">
+            <label>默认上传分支</label>
+            <div class="mode-tabs">
+                <button type="button" class="mode-tab-btn branch-tab-btn" data-branch="main">main</button>
+                <button type="button" class="mode-tab-btn branch-tab-btn" data-branch="master">master</button>
+            </div>
+        </div>
+        <div class="setting-group">
+            <label>上传模式</label>
+            <div class="mode-tabs">
+                <button type="button" class="mode-tab-btn" data-mode="tree">极速模式 (Tree)</button>
+                <button type="button" class="mode-tab-btn" data-mode="single">兼容模式 (Single)</button>
+            </div>
+        </div>
+        <div class="setting-group">
+            <label>UI 显示模式</label>
+            <div class="mode-tabs">
+                <button type="button" class="mode-tab-btn" data-ui-mode="popover">悬浮 (Popover)</button>
+                <button type="button" class="mode-tab-btn" data-ui-mode="inline">内嵌 (Inline)</button>
+            </div>
+        </div>
+        <div class="setting-group">
+            <label>PAT 存储策略</label>
+            <div class="mode-tabs">
+                <button type="button" class="mode-tab-btn" data-pat-storage="session">仅当前会话 (推荐)</button>
+                <button type="button" class="mode-tab-btn" data-pat-storage="local">本地加密持久</button>
+            </div>
+        </div>
+        <div class="setting-group">
+            <label>ZIP 解压顶层单目录</label>
+            <div class="mode-tabs">
+                <button type="button" class="mode-tab-btn" data-zip-strip="strip">自动剥离</button>
+                <button type="button" class="mode-tab-btn" data-zip-strip="keep">保留完整层级</button>
+            </div>
+        </div>
+        <div class="setting-group">
+            <label>动态背景与流光特效</label>
+            <div class="mode-tabs">
+                <button type="button" class="mode-tab-btn" data-effects="on">开启</button>
+                <button type="button" class="mode-tab-btn" data-effects="off">关闭 (省电)</button>
+            </div>
+        </div>
+    </template>
+
+    <script src="assets/js/particles.js?v=12.0" defer></script>
+    <script src="assets/js/main.js?v=14.5" defer></script>
+</body>
+</html>
